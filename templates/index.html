@@ -69,6 +69,7 @@
     <div class="dashboard-row">
       <!-- Cards de Métricas -->
       <div class="metrics-column">
+        
         <div class="metric-card card-green">
           <div class="metric-content">
             <div class="metric-text">
@@ -78,6 +79,7 @@
             <i class="fa-solid fa-file-invoice metric-icon"></i>
           </div>
         </div>
+        
         <div class="metric-card card-pink">
           <div class="metric-content">
             <div class="metric-text">
@@ -87,15 +89,7 @@
             <i class="fa-solid fa-boxes-stacked metric-icon"></i>
           </div>
         </div>
-        <div class="metric-card card-red">
-          <div class="metric-content">
-            <div class="metric-text">
-              <h3>Pedidos Separados</h3>
-              <h2 id="pedidosSeparados">0</h2>
-            </div>
-            <i class="fa-solid fa-box-open metric-icon"></i>
-          </div>
-        </div>
+        
         <div class="metric-card card-purple">
           <div class="metric-content">
             <div class="metric-text">
@@ -106,41 +100,42 @@
           </div>
         </div>
 
-        <div class="metric-card card-green">
-          <div class="metric-content">
-            <div class="metric-text">
-              <h3>Taxa de Ocupação</h3>
-              <h2 id="taxaOcupacao">0%</h2>
+        <div class="metric-card metric-card-double card-blue">
+          <div class="metric-content metric-content-progress">
+            <div class="metric-header-progress">
+              <div class="metric-text">
+                <h3>Faturamento Mensal</h3>
+                <h2 id="faturamentoPercentual">0%</h2>
+              </div>
+              <i class="fa-solid fa-chart-line metric-icon"></i>
             </div>
-            <i class="fa-solid fa-warehouse metric-icon"></i>
+            <div class="progress-container">
+              <div class="progress-bar" id="faturamentoProgressBar" style="width: 0%;"></div>
+            </div>
           </div>
         </div>
 
-        <div class="metrics-column">
-
-          <div class="charts-grid-wrapper">
-            
-            <div class="charts-row-split">
-              <div class="chart-card">
-                <h4>Pedidos bipados por Hora</h4>
-                <canvas id="bipadosHoraChart"></canvas>
-              </div>
-
-              <div class="chart-card">
-                <h4>Pedidos bipados Hora-homem</h4>
-                <canvas id="bipadosHhChart"></canvas>
-              </div>
+        <div class="charts-grid-wrapper">
+          
+          <div class="charts-row-split">
+            <div class="chart-card">
+              <h4>Pedidos bipados por Hora</h4>
+              <canvas id="bipadosHoraChart"></canvas>
             </div>
-
-            <div class="charts-row-full">
-              <div class="chart-card border-cyan small-chart">
-                <h4>Pedidos Faturados Por Período</h4>
-                <canvas id="pedidosDiaChart"></canvas>
-              </div>
+            <div class="chart-card">
+              <h4>Pedidos bipados Hora-homem</h4>
+              <canvas id="bipadosHhChart"></canvas>
             </div>
+          </div>
 
+          <div class="charts-row-full">
+            <div class="chart-card border-cyan small-chart">
+              <h4>Pedidos Faturados Por Período</h4>
+              <canvas id="pedidosDiaChart"></canvas>
+            </div>
           </div>
-          </div>
+
+        </div>
       </div>
 
       <!-- Gráficos -->

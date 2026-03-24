@@ -6,6 +6,7 @@ import time as time_module
 from threading import Thread
 from datetime import datetime, timedelta # Adicionado timedelta
 import webbrowser
+import hashlib
 import sys
 import logging
 
@@ -39,17 +40,19 @@ dados_completos_df = pd.DataFrame()
 # Os nomes à esquerda são os esperados pelo código. Os nomes à direita DEVERÃO
 # ser os nomes exatos das colunas do seu Excel.
 COLUNAS_MAP = {
+    'Pedidos Faturados': 'Pedidos faturados',
+    'Itens Bipados': 'Itens Bipados',
+    'Faturamento': 'Faturamento',
+    'Meta Faturamento': 'Meta Faturamento',  # <--- NOVA COLUNA ADICIONADA
     'Taxa Ocupação': 'Taxa Ocup',
     'IQE Estoque': 'IQE',
-    'Pedidos Faturados': 'Pedidos faturados',
     'Pedidos Separados': 'Pedidos separados',
     'Itens Faturados': 'Itens Faturados',
     'Pedidos Bipados HH': 'Pedidos Bipados Hora-Homem',
     'Pedidos Omni': 'Pedidos Omni',
     'Pedidos Revendedor': 'Pedidos revendedor',
-    'Recado': 'Recado',
-    'Itens Bipados': 'Itens Bipados',
     'Pedidos Bipados Hora': 'Pedidos Bipados Hora',
+    'Recado': 'Recado',
 }
 
 # Cidades detectadas na sua planilha (usadas para ranking)
@@ -105,8 +108,17 @@ def processar_dados_completos():
         # Mapeamento de métricas
         for nome_padrao, nome_excel in COLUNAS_MAP.items():
             if nome_excel in df.columns:
+                valores = df[nome_excel]
+                
+                # Se for texto (provavelmente número formatado ou moeda), limpa antes de converter
+                if valores.dtype == 'object':
+                    valores = valores.astype(str).str.replace('R$', '', regex=False)\
+                                                 .str.replace('.', '', regex=False)\
+                                                 .str.replace(',', '.', regex=False)\
+                                                 .str.strip()
+                
                 # Converte para numérico, tratando erros
-                df_padronizado[nome_padrao] = pd.to_numeric(df[nome_excel], errors='coerce').fillna(0)
+                df_padronizado[nome_padrao] = pd.to_numeric(valores, errors='coerce').fillna(0)
             else:
                 df_padronizado[nome_padrao] = 0
                 logging.warning(f"⚠️ Coluna '{nome_excel}' (esperada como '{nome_padrao}') não encontrada.")
@@ -269,9 +281,44 @@ def get_dados():
     itens_bipados_total = df_filtrado['Itens Bipados'].sum()
     divergencia_separacao_total = get_total_divergencias_from_sheet(data_inicio_filtro, data_fim_filtro)
     
-    # CORREÇÃO: Taxa/IQE devem ser a média do período
     taxa_ocupacao_media = df_filtrado['Taxa Ocupação'].mean() 
     iqe_estoque_media = df_filtrado['IQE Estoque'].mean() 
+
+    percentual_faturamento = 0.0
+    
+    # Verifica se as colunas existem nos dados completos
+    if 'Faturamento' in dados_completos_df.columns and 'Meta Faturamento' in dados_completos_df.columns:
+        
+        # 1. Identifica o mês de referência (baseado na data final do filtro)
+        # Converte a string da data final para um objeto datetime para extrair o mês/ano
+        data_referencia = pd.to_datetime(data_fim_filtro)
+        mes_ref = data_referencia.month
+        ano_ref = data_referencia.year
+        
+        # 2. Puxa TODOS os dados daquele mês específico do dataframe ORIGINAL (ignorando o filtro de dias)
+        df_mes_inteiro = dados_completos_df[
+            (dados_completos_df['Data'].dt.month == mes_ref) & 
+            (dados_completos_df['Data'].dt.year == ano_ref)
+        ].copy()
+
+        if not df_mes_inteiro.empty:
+            
+            # 3. Como os dados já foram limpos no carregamento, basta somar direto
+            soma_faturamento_mes = float(df_mes_inteiro['Faturamento'].sum())
+            
+            # 4. Encontra a Meta definida no mês
+            # Filtra apenas os dias onde a meta foi preenchida com um valor maior que zero
+            metas_validas = df_mes_inteiro[df_mes_inteiro['Meta Faturamento'] > 0]['Meta Faturamento']
+            
+            if not metas_validas.empty:
+                # Pega a meta preenchida. Usar max() é mais seguro caso existam lançamentos repetidos ou o dia 1 esteja zerado.
+                meta_do_mes = float(metas_validas.max()) 
+                
+                # 5. Calcula o progresso final
+                if meta_do_mes > 0:
+                    percentual_faturamento = float((soma_faturamento_mes / meta_do_mes) * 100)
+            else:
+                logging.warning(f"Nenhuma meta de faturamento definida no mês {mes_ref}/{ano_ref}.")
 
     # 2. Agregação Diária (Para gráficos)
     agregado_dia = df_filtrado.groupby('Data').agg({
@@ -301,10 +348,11 @@ def get_dados():
 
     dados_filtrados = {
         # Indicadores principais
-        'taxa_ocupacao': round(taxa_ocupacao_media, 2), # Formata para duas casas
+        'percentual_faturamento': int(percentual_faturamento), # <-- Atualizado
+        'taxa_ocupacao': round(taxa_ocupacao_media, 2),
         'iqe_estoque': round(iqe_estoque_media, 2),
         'pedidos_faturados_dia': int(pedidos_faturados_dia_total),
-        'pedidos_separados': int(pedidos_separados_total), # Total para o card
+        'pedidos_separados': int(pedidos_separados_total), 
         'itens_bipados': int(itens_bipados_total),
         'divergencia_separacao': int(divergencia_separacao_total),
         
